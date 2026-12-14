@@ -50,6 +50,7 @@ RECT Box_RectFromBox(const Box_t* p_box);
 Box_t Box_Copy(const Box_t* p_box);
 
 //------------------------------------------------------------------------------
+bool Box_IsZero(const Box_t* p_box);
 bool Box_IsEqual(const Box_t* p_first, const Box_t* p_second);
 BoxEdgeState_t Box_GetEdgeState(const Box_t* p_box, const Box_t* p_boundary);
 

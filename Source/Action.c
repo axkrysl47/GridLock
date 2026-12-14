@@ -41,9 +41,6 @@ static uint16_t LastSequenceActionIndex;
 
 /* Private Helper Function Prototypes ========================================*/
 //------------------------------------------------------------------------------
-static inline int32_t MultiplyByRatio(int32_t input, const ratio32_t* p_ratio);
-
-//------------------------------------------------------------------------------
 static status_t GetInlayBox(const Box_t* p_display, const InputRatio_t* p_inlay,
     Box_t* p_box
 );
@@ -65,22 +62,6 @@ static status_t SaveSequenceAction(const Box_t* p_latest,
 
 
 /* Private Function Implementations ==========================================*/
-//------------------------------------------------------------------------------
-static inline int32_t MultiplyByRatio(int32_t input, const ratio32_t* p_ratio)
-{
-    assert(p_ratio);
-    assert(0 != p_ratio->denominator);
-
-    int64_t product = ((int64_t)input) * p_ratio->numerator;
-    product = ((product < 0) == (p_ratio->denominator < 0))
-        ? product + (p_ratio->denominator / 2)
-        : product - (p_ratio->denominator / 2);
-    product /= p_ratio->denominator;
-    product = Int64_ClampMin(product, INT32_MIN);
-    product = Int64_ClampMax(product, INT32_MAX);
-    return (int32_t)product;
-}
-
 //------------------------------------------------------------------------------
 static status_t GetInlayBox(const Box_t* p_display, const InputRatio_t* p_inlay,
     Box_t* p_box)
@@ -126,7 +107,8 @@ static status_t GetInlayBox(const Box_t* p_display, const InputRatio_t* p_inlay,
         case (INPUTTYPE_DISPLAY_W):
         {
             // Symmetric inlay into the display, as a ratio of display width //
-            p_box->width = MultiplyByRatio(p_display->width, &(p_inlay->ratio));
+            p_box->width =
+                Int32_MultiplyByRatio(p_display->width, &(p_inlay->ratio));
 
             p_box->height =
                 Int32_Subtract(
@@ -154,7 +136,7 @@ static status_t GetInlayBox(const Box_t* p_display, const InputRatio_t* p_inlay,
         {
             // Symmetric inlay into the display, as a ratio of display height //
             p_box->height =
-                MultiplyByRatio(p_display->height, &(p_inlay->ratio));
+                Int32_MultiplyByRatio(p_display->height, &(p_inlay->ratio));
 
             p_box->width =
                 Int32_Subtract(
@@ -181,9 +163,11 @@ static status_t GetInlayBox(const Box_t* p_display, const InputRatio_t* p_inlay,
         case (INPUTTYPE_DISPLAY):
         {
             p_box->width =
-                MultiplyByRatio(p_display->width, &(p_inlay->dualratio.width));
+                Int32_MultiplyByRatio(
+                    p_display->width, &(p_inlay->dualratio.width)
+                );
             p_box->height =
-                MultiplyByRatio(
+                Int32_MultiplyByRatio(
                     p_display->height, &(p_inlay->dualratio.height)
                 );
 
@@ -254,7 +238,7 @@ static status_t GetResizeDimensions(const InputRatio_t* p_ratio,
         case (INPUTTYPE_DISPLAY_W):
         {
             const int32_t width =
-                MultiplyByRatio(p_display->width, &(p_ratio->ratio)) & ~1;
+                Int32_MultiplyByRatio(p_display->width, &(p_ratio->ratio)) & ~1;
             p_dimension->width  = width;
             p_dimension->height = width;
         }
@@ -263,7 +247,10 @@ static status_t GetResizeDimensions(const InputRatio_t* p_ratio,
         case (INPUTTYPE_DISPLAY_H):
         {
             const int32_t height =
-                MultiplyByRatio(p_display->height, &(p_ratio->ratio)) & ~1;
+                Int32_MultiplyByRatio(
+                    p_display->height, &(p_ratio->ratio)
+                )
+                & ~1;
             p_dimension->width  = height;
             p_dimension->height = height;
         }
@@ -272,10 +259,14 @@ static status_t GetResizeDimensions(const InputRatio_t* p_ratio,
         case (INPUTTYPE_DISPLAY):
         {
             p_dimension->width =
-                MultiplyByRatio(p_display->width, &(p_ratio->dualratio.width))
+                Int32_MultiplyByRatio(
+                    p_display->width, &(p_ratio->dualratio.width)
+                )
                 & ~1;
             p_dimension->height =
-                MultiplyByRatio(p_display->height, &(p_ratio->dualratio.height))
+                Int32_MultiplyByRatio(
+                    p_display->height, &(p_ratio->dualratio.height)
+                )
                 & ~1;
         }
         return STATUS_SUCCESS;
@@ -283,7 +274,7 @@ static status_t GetResizeDimensions(const InputRatio_t* p_ratio,
         case (INPUTTYPE_WINDOW_W):
         {
             const int32_t width =
-                MultiplyByRatio(p_window->width, &(p_ratio->ratio)) & ~1;
+                Int32_MultiplyByRatio(p_window->width, &(p_ratio->ratio)) & ~1;
             p_dimension->width  = width;
             p_dimension->height = width;
         }
@@ -292,7 +283,7 @@ static status_t GetResizeDimensions(const InputRatio_t* p_ratio,
         case (INPUTTYPE_WINDOW_H):
         {
             const int32_t height =
-                MultiplyByRatio(p_window->height, &(p_ratio->ratio)) & ~1;
+                Int32_MultiplyByRatio(p_window->height, &(p_ratio->ratio)) & ~1;
             p_dimension->width  = height;
             p_dimension->height = height;
         }
@@ -301,10 +292,14 @@ static status_t GetResizeDimensions(const InputRatio_t* p_ratio,
         case (INPUTTYPE_WINDOW):
         {
             p_dimension->width =
-                MultiplyByRatio(p_window->width, &(p_ratio->dualratio.width))
+                Int32_MultiplyByRatio(
+                    p_window->width, &(p_ratio->dualratio.width)
+                )
                 & ~1;
             p_dimension->height =
-                MultiplyByRatio(p_window->height, &(p_ratio->dualratio.height))
+                Int32_MultiplyByRatio(
+                    p_window->height, &(p_ratio->dualratio.height)
+                )
                 & ~1;
         }
         return STATUS_SUCCESS;
@@ -484,6 +479,8 @@ status_t Action_Revert(HWND h_window, const ActionParameter_t* p_param)
         SacReturnIfErr(Window_Restore(h_window), STATUS_FAILURE);
     }
 
+    // Move first to reset DPI, then set //
+    SacReturnIfErr(Window_MoveBox(h_window, &ReversionBox), STATUS_FAILURE);
     SacReturnIfErr(Window_SetBox(h_window, &ReversionBox), STATUS_FAILURE);
 
     return STATUS_SUCCESS;
@@ -719,19 +716,29 @@ status_t Action_Tile(HWND h_window, const ActionParameter_t* p_param)
         }
 
         Box_t nextDisplay;
+        ratio32_t dpiRatio;
         SacReturnIfErr(
-            Display_GetJumpBox(&display, direction, &nextDisplay),
+            Display_GetJumpBox(&display, direction, &nextDisplay, &dpiRatio),
             STATUS_FAILURE
         );
 #ifndef NDEBUG
         Box_Print("Next display", &nextDisplay);
 #endif
 
+        SacReturnIfErr(
+            Window_AdjustBoxForDpi(h_window, &target, &dpiRatio), STATUS_FAILURE
+        );
         Box_ShiftInBounds(&target, &nextDisplay);
         SacReturnIfNot(Box_ClipToBounds(&target, &nextDisplay), STATUS_FAILURE);
+
+        SacReturnIfErr(Window_Restore(h_window), STATUS_FAILURE);
+        SacReturnIfErr(Window_MoveBox(h_window, &target), STATUS_FAILURE);
+    }
+    else
+    {
+        SacReturnIfErr(Window_Restore(h_window), STATUS_FAILURE);
     }
 
-    SacReturnIfErr(Window_Restore(h_window), STATUS_FAILURE);
     SacReturnIfErr(Window_SetBox(h_window, &target), STATUS_FAILURE);
     SavePostAction(&target);
 
@@ -765,8 +772,10 @@ status_t Action_Move(HWND h_window, const ActionParameter_t* p_param)
     Box_t current;
     SacReturnIfErr(Window_GetBox(h_window, &current), STATUS_FAILURE);
 
-    int32_t horizontal = MultiplyByRatio(display.width, &(p_move->horizontal));
-    int32_t vertical   = MultiplyByRatio(display.height, &(p_move->vertical));
+    int32_t horizontal =
+        Int32_MultiplyByRatio(display.width, &(p_move->horizontal));
+    int32_t vertical =
+        Int32_MultiplyByRatio(display.height, &(p_move->vertical));
 
     Box_t target;
     target.left =
@@ -799,8 +808,9 @@ status_t Action_Move(HWND h_window, const ActionParameter_t* p_param)
         }
 
         Box_t nextDisplay;
+        ratio32_t dpiRatio;
         SacPrintReturnIfErr(
-            Display_GetJumpBox(&display, direction, &nextDisplay),
+            Display_GetJumpBox(&display, direction, &nextDisplay, &dpiRatio),
             STATUS_FAILURE,
             "Failed to get jump display box\n"
         );
@@ -808,12 +818,24 @@ status_t Action_Move(HWND h_window, const ActionParameter_t* p_param)
         Box_Print("Next display", &nextDisplay);
 #endif
 
+        SacReturnIfErr(
+            Window_AdjustBoxForDpi(h_window, &target, &dpiRatio), STATUS_FAILURE
+        );
+
         Box_ShiftInBounds(&target, &nextDisplay);
         SacPrintReturnIfNot(
             Box_ClipToBounds(&target, &nextDisplay),
             STATUS_FAILURE,
             "Failed to clip to bounds\n"
         );
+
+        SacReturnIfErr(Window_Restore(h_window), STATUS_FAILURE);
+        SacReturnIfErr(Window_MoveBox(h_window, &target), STATUS_FAILURE);
+
+        SacReturnIfErr(Window_GetBox(h_window, &current), STATUS_FAILURE);
+        SavePostAction(&current);
+
+        return STATUS_SUCCESS;
     }
 
 #ifndef NDEBUG
@@ -849,9 +871,10 @@ status_t Action_Jump(HWND h_window, const ActionParameter_t* p_param)
     SacReturnIfErr(Display_GetBox(h_window, &display), STATUS_FAILURE);
 
     Box_t nextDisplay;
+    ratio32_t dpiRatio;
     SacReturnIfErr(
         Display_GetJumpBox(
-            &display, p_jump->direction, &nextDisplay
+            &display, p_jump->direction, &nextDisplay, &dpiRatio
         ),
         STATUS_FAILURE
     );
@@ -864,13 +887,16 @@ status_t Action_Jump(HWND h_window, const ActionParameter_t* p_param)
     Box_t current;
     SacReturnIfErr(Window_GetBox(h_window, &current), STATUS_FAILURE);
 
-    Box_t target;
+    Box_t target = Box_Copy(&current);
+    SacReturnIfErr(
+        Window_AdjustBoxForDpi(h_window, &target, &dpiRatio), STATUS_FAILURE
+    );
     target.left =
         Int32_Add(
             nextDisplay.left,
             Int32_Subtract(
                 Int32_Divide(nextDisplay.width, 2),
-                Int32_Divide(current.width, 2)
+                Int32_Divide(target.width, 2)
             )
         );
     target.top =
@@ -878,11 +904,10 @@ status_t Action_Jump(HWND h_window, const ActionParameter_t* p_param)
             nextDisplay.top,
             Int32_Subtract(
                 Int32_Divide(nextDisplay.height, 2),
-                Int32_Divide(current.height, 2)
+                Int32_Divide(target.height, 2)
             )
         );
-    target.width  = current.width;
-    target.height = current.height;
+
     Box_ShiftInBounds(&target, &nextDisplay);
     SacPrintReturnIfNot(Box_ClipToBounds(&target, &nextDisplay), STATUS_FAILURE,
         "Box_ClipToBounds would have produced no intersection.\n"
@@ -890,7 +915,9 @@ status_t Action_Jump(HWND h_window, const ActionParameter_t* p_param)
 
     SacReturnIfErr(Window_Restore(h_window), STATUS_FAILURE);
     SacReturnIfErr(Window_MoveBox(h_window, &target), STATUS_FAILURE);
-    SavePostAction(&target);
+
+    SacReturnIfErr(Window_GetBox(h_window, &current), STATUS_FAILURE);
+    SavePostAction(&current);
 
     return STATUS_SUCCESS;
 }

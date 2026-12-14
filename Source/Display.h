@@ -14,6 +14,7 @@ Copyright (c) 2026
 #include <windows.h>
 
 #include "GridLock.h"
+#include "Integer.h"
 #include "Box.h"
 
 
@@ -51,7 +52,7 @@ ProjectDisplay_t;
 //------------------------------------------------------------------------------
 status_t Display_GetBox(HWND h_window, Box_t* p_box);
 status_t Display_GetJumpBox(Box_t* p_last, JumpDisplay_t direction,
-    Box_t* p_next
+    Box_t* p_next, ratio32_t* p_dpiRatio
 );
 status_t Display_Project(ProjectDisplay_t mode);
 

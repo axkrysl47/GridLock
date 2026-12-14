@@ -162,8 +162,8 @@ static void IfLaunchedFromConsoleAttach(void)
 //------------------------------------------------------------------------------
 static status_t VerifyCommonControlsVersion(uint32_t major, uint32_t minor)
 {
-    HMODULE hMod = GetModuleHandleA("comctl32.dll");
-    SacReturnIfNull(hMod,
+    HMODULE h_module = GetModuleHandleA("comctl32.dll");
+    SacReturnIfNull(h_module,
         Message_InitPrintErrorExit(
             "Failed to get Windows Common Controls Library",
             GetLastError(),
@@ -172,7 +172,7 @@ static status_t VerifyCommonControlsVersion(uint32_t major, uint32_t minor)
     );
 
     p_DllGetVersion_t p_DllGetVersion =
-        (p_DllGetVersion_t)(void*)GetProcAddress(hMod, "DllGetVersion");
+        (p_DllGetVersion_t)(void*)GetProcAddress(h_module, "DllGetVersion");
     SacReturnIfNull(p_DllGetVersion,
         Message_InitPrintErrorExit(
             "Could not request Windows Common Controls Library version",

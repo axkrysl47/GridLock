@@ -57,6 +57,11 @@ static inline int64_t Int64_ClampMin(int64_t input, int64_t minimum);
 static inline int64_t Int64_ClampMax(int64_t input, int64_t maximum);
 static inline int64_t Int64_Clamp(int64_t input, int64_t min, int64_t max);
 
+//------------------------------------------------------------------------------
+static inline int32_t Int32_MultiplyByRatio(int32_t input,
+    const ratio32_t* p_ratio
+);
+
 
 /* Public Global Variables ===================================================*/
 
@@ -160,6 +165,25 @@ static inline int64_t Int64_Clamp(int64_t input, int64_t min, int64_t max)
 {
     assert(min < max);
     return Int64_ClampMax(Int64_ClampMin(input, min), max);
+}
+
+//------------------------------------------------------------------------------
+// Int32_MultiplyByRatio
+//------------------------------------------------------------------------------
+static inline int32_t Int32_MultiplyByRatio(int32_t input,
+    const ratio32_t* p_ratio)
+{
+    assert(p_ratio);
+    assert(0 != p_ratio->denominator);
+
+    int64_t product = ((int64_t)input) * p_ratio->numerator;
+    product = ((product < 0) == (p_ratio->denominator < 0))
+        ? product + (p_ratio->denominator / 2)
+        : product - (p_ratio->denominator / 2);
+    product /= p_ratio->denominator;
+    product = Int64_ClampMin(product, INT32_MIN);
+    product = Int64_ClampMax(product, INT32_MAX);
+    return (int32_t)product;
 }
 
 

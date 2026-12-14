@@ -52,6 +52,9 @@ status_t Window_Restore(HWND h_window);
 status_t Window_SetBox(HWND h_window, const Box_t* p_box);
 status_t Window_MoveBox(HWND h_window, const Box_t* p_box);
 status_t Window_ResizeBox(HWND h_window, const Box_t* p_box);
+status_t Window_AdjustBoxForDpi(HWND h_window, Box_t* p_box,
+    const ratio32_t* p_dpiRatio
+);
 status_t Window_GetMinimumSize(HWND h_window, dimension32_t* p_dimension);
 
 

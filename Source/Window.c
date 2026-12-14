@@ -376,6 +376,83 @@ status_t Window_ResizeBox(HWND h_window, const Box_t* p_box)
 }
 
 //------------------------------------------------------------------------------
+// Window_AdjustBoxForDpi
+//------------------------------------------------------------------------------
+status_t Window_AdjustBoxForDpi(HWND h_window, Box_t* p_box,
+    const ratio32_t* p_dpiRatio)
+{
+    assert(h_window);
+    assert(p_box);
+    assert(p_dpiRatio);
+
+    if (p_dpiRatio->numerator == p_dpiRatio->denominator)
+    {
+        // No dots per inch difference, exit //
+        return STATUS_SUCCESS;
+    }
+
+    // Scale the pane size first //
+    Box_t target =
+    {
+        .left   = p_box->left,
+        .top    = p_box->top,
+        .width  = Int32_MultiplyByRatio(p_box->width,  p_dpiRatio),
+        .height = Int32_MultiplyByRatio(p_box->height, p_dpiRatio)
+    };
+
+    if (BORDER_INVISIBLE == BorderVisibility)
+    {
+        Box_t base;
+        SacReturnIfErr(GetBaseBox(h_window, &base), STATUS_FAILURE);
+        Box_t pane;
+        SacReturnIfErr(GetPaneBox(h_window, &pane), STATUS_FAILURE);
+
+        Box_t border;
+        Box_Subtract(&border, &base, &pane);
+
+        Box_t scaled =
+        {
+            .left   = Int32_MultiplyByRatio(border.left,   p_dpiRatio),
+            .top    = Int32_MultiplyByRatio(border.top,    p_dpiRatio),
+            .width  = Int32_MultiplyByRatio(border.width,  p_dpiRatio),
+            .height = Int32_MultiplyByRatio(border.height, p_dpiRatio)
+        };
+        Box_t delta;
+        Box_Subtract(&delta, &scaled, &border);
+        Box_Add(p_box, &target, &delta);
+        Box_SymmetricIncrement(p_box); // match PaneToBase invisible handling //
+        return STATUS_SUCCESS;
+    }
+
+    if (BORDER_VISIBLE == BorderVisibility)
+    {
+        Box_t base;
+        SacReturnIfErr(GetBaseBox(h_window, &base), STATUS_FAILURE);
+        Box_t pane;
+        SacReturnIfErr(GetPaneBox(h_window, &pane), STATUS_FAILURE);
+
+        Box_t border;
+        Box_Subtract(&border, &base, &pane);
+
+        Box_t scaled =
+        {
+            .left   = Int32_MultiplyByRatio(border.left,   p_dpiRatio),
+            .top    = Int32_MultiplyByRatio(border.top,    p_dpiRatio),
+            .width  = Int32_MultiplyByRatio(border.width,  p_dpiRatio),
+            .height = Int32_MultiplyByRatio(border.height, p_dpiRatio)
+        };
+        Box_t delta;
+        Box_Subtract(&delta, &scaled, &border);
+        Box_Add(p_box, &target, &delta);
+        return STATUS_SUCCESS;
+    }
+
+    // if (BORDER_FULL == BorderVisibility) //
+    *p_box = target;
+    return STATUS_SUCCESS;
+}
+
+//------------------------------------------------------------------------------
 // Window_GetMinimumSize
 //------------------------------------------------------------------------------
 status_t Window_GetMinimumSize(HWND h_window, dimension32_t* p_dimension)

@@ -15,6 +15,7 @@ Copyright (c) 2026
 #include <assert.h>
 
 #include <windows.h>
+#include <shellscalingapi.h>
 
 #include "Display.h"
 
@@ -31,6 +32,12 @@ typedef struct
 {
     bool primary;
     Box_t display;
+    struct
+    {
+        unsigned int horizontal;
+        unsigned int vertical;
+    }
+    dpi;
 }
 DisplayInfo_t;
 
@@ -81,11 +88,22 @@ BOOL CALLBACK EnumDisplayMonitorsCallback(HMONITOR h_monitor,
     DisplayInfo_t info =
     {
         .primary = (MONITORINFOF_PRIMARY & monitorInfo.dwFlags),
-        .display = { 0, 0, 0, 0 }
+        .display = { 0, 0, 0, 0 },
+        .dpi = { .horizontal = 96, .vertical = 96 } // 96 is default 100% //
     };
     SacPrintReturnIfNot(Box_RectToBox(&monitorInfo.rcWork, &(info.display)),
         TRUE,
         "Failed to convert to box\n"
+    );
+
+    HRESULT h_result =
+        GetDpiForMonitor(
+            h_monitor, MDT_EFFECTIVE_DPI,
+            &(info.dpi.horizontal), &(info.dpi.vertical)
+        );
+    SacPrintReturnIf(FAILED(h_result),
+        TRUE,
+        "Failed to get monitor dots per inch\n"
     );
 
     // Sort in display boxes //
@@ -160,7 +178,7 @@ status_t Display_GetBox(HWND h_window, Box_t* p_box)
 // Display_GetJumpBox
 //------------------------------------------------------------------------------
 status_t Display_GetJumpBox(Box_t* p_last, JumpDisplay_t direction,
-    Box_t* p_next)
+    Box_t* p_next, ratio32_t* p_dpiRatio)
 {
     assert(p_last);
     assert(JUMP_DISPLAY_NONE <= direction && direction <= JUMP_DISPLAY_DOWN);
@@ -186,20 +204,22 @@ status_t Display_GetJumpBox(Box_t* p_last, JumpDisplay_t direction,
         (LPARAM)&enumDisplayMonitorsParam
     );
 
+    DisplayInfo_t* p_lastDisplayInfo = NULL;
+    int i;
+    for (i = 0; i < enumDisplayMonitorsParam.length; i++)
+    {
+        if (Box_IsEqual(p_last, &(displayInfos[i].display)))
+        {
+            p_lastDisplayInfo = &(displayInfos[i]);
+            break;
+        }
+    }
+    SacPrintReturnIfNull(p_lastDisplayInfo, STATUS_FAILURE,
+        "Could not find active display in display infos"
+    );
+
     if (JUMP_DISPLAY_NEXT == direction || JUMP_DISPLAY_PREV == direction)
     {
-        int i;
-        for (i = 0; i < enumDisplayMonitorsParam.length; i++)
-        {
-            if (Box_IsEqual(p_last, &(displayInfos[i].display)))
-            {
-                break;
-            }
-        }
-        SacPrintReturnIf((enumDisplayMonitorsParam.length <= i), STATUS_FAILURE,
-            "Could not find active display in display infos"
-        );
-
         if (JUMP_DISPLAY_NEXT == direction)
         {
             i++;
@@ -217,6 +237,8 @@ status_t Display_GetJumpBox(Box_t* p_last, JumpDisplay_t direction,
             }
         }
         *p_next = Box_Copy(&(displayInfos[i].display));
+        p_dpiRatio->numerator   = displayInfos[i].dpi.horizontal;
+        p_dpiRatio->denominator = p_lastDisplayInfo->dpi.horizontal;
         return STATUS_SUCCESS;
     }
 
@@ -262,11 +284,25 @@ status_t Display_GetJumpBox(Box_t* p_last, JumpDisplay_t direction,
         "Failed to get monitor info\n"
     );
 
+    unsigned int dpiHorizontal = 0;
+    unsigned int dpiVertical   = 0;
+    HRESULT h_result =
+        GetDpiForMonitor(
+            h_monitor, MDT_EFFECTIVE_DPI, &dpiHorizontal, &dpiVertical
+        );
+    SacPrintReturnIf(FAILED(h_result),
+        STATUS_FAILURE,
+        "Failed to get monitor dots per inch\n"
+    );
+
     SacPrintReturnIfNot(
         Box_RectToBox(&monitorInfo.rcWork, p_next),
         STATUS_FAILURE,
         "Failed to convert RECT to box\n"
     );
+    p_dpiRatio->numerator   = dpiHorizontal;
+    p_dpiRatio->denominator = p_lastDisplayInfo->dpi.horizontal;
+
     return STATUS_SUCCESS;
 }
 
@@ -318,14 +354,18 @@ status_t Display_QueryAllDisplays(void)
 
     for (uint8_t i = 0; i < enumDisplayMonitorsParam.length; i++)
     {
-        printf("Display %d = [ %s: (%d , %d); %d x %d pixels ]\n",
+        printf(
+            "Display %d = [ %s: (%d , %d); %d x %d pixels; %d : %d (%d%%) ]\n",
             i,
             (enumDisplayMonitorsParam.p_info[i].primary)
                 ? "Primary" : "Secondary",
             enumDisplayMonitorsParam.p_info[i].display.left,
             enumDisplayMonitorsParam.p_info[i].display.top,
             enumDisplayMonitorsParam.p_info[i].display.width,
-            enumDisplayMonitorsParam.p_info[i].display.height
+            enumDisplayMonitorsParam.p_info[i].display.height,
+            enumDisplayMonitorsParam.p_info[i].dpi.horizontal,
+            enumDisplayMonitorsParam.p_info[i].dpi.vertical,
+            (enumDisplayMonitorsParam.p_info[i].dpi.horizontal * 100) / 96
         );
     }
 

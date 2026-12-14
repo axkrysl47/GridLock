@@ -33,7 +33,7 @@ SOURCE_COMPILER_FLAGS = -Wall -Wextra -fms-extensions -g $(LINKER_FLAGS) \
 RESOURCE_COMPILER_FLAGS = \
 	-DRELEASE_VERSION=$(if $(filter command line,$(origin VERSION)),1,0)
 LIBRARIES = -Wl,-Bstatic -lyaml -Wl,-Bdynamic -luser32 -lshell32 -ldwmapi \
-	-lgdi32 -lcomctl32
+	-lgdi32 -lcomctl32 -lshcore
 
 #-------------------------------------------------------------------------------
 # Directory / Target Definitions
